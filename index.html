@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Comparador de Fracciones</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Patrick+Hand&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --board:#1a3028;--chalk:#f0ece0;--chalk2:#c4bfae;
+  --c1:#5EC4FF;--c1b:rgba(94,196,255,0.18);--c1s:rgba(94,196,255,0.55);
+  --c2:#FF8C69;--c2b:rgba(255,140,105,0.18);--c2s:rgba(255,140,105,0.55);
+  --c3:#A8E063;--c3b:rgba(168,224,99,0.18);--c3s:rgba(168,224,99,0.55);
+  --accent:#FFD166;--shadow:rgba(0,0,0,.5);
+}
+body{
+  background:var(--board);font-family:'Patrick Hand',cursive;color:var(--chalk);
+  min-height:100vh;padding:1.2rem 1rem 3rem;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+    linear-gradient(160deg,#1a3028 0%,#1e3a2f 100%);
+}
+body::before{content:'';position:fixed;inset:10px;pointer-events:none;border:2px dashed rgba(240,236,224,.1);border-radius:10px;z-index:0;}
+.wrap{max-width:960px;margin:0 auto;position:relative;z-index:1}
+
+.header{text-align:center;margin-bottom:1.4rem}
+.header h1{font-family:'Fredoka One',cursive;font-size:clamp(24px,5vw,40px);color:var(--chalk);text-shadow:0 2px 10px var(--shadow);line-height:1.15;}
+.header h1 em{color:var(--accent);font-style:normal}
+.header p{font-size:13px;color:var(--chalk2);margin-top:.35rem}
+
+.panels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+@media(max-width:600px){.panels{grid-template-columns:1fr}}
+
+.panel{border-radius:18px;border:2px solid;padding:1rem .9rem 1.1rem;display:flex;flex-direction:column;align-items:center;gap:.7rem;transition:box-shadow .3s,opacity .35s,filter .35s;}
+.panel:hover{box-shadow:0 0 20px rgba(255,255,255,.06)}
+.panel-1{border-color:var(--c1);background:var(--c1b)}
+.panel-2{border-color:var(--c2);background:var(--c2b)}
+.panel-3{border-color:var(--c3);background:var(--c3b)}
+
+/* hidden state dims the panel but keeps toggle button clickable */
+.panel.hidden{opacity:.25;filter:grayscale(.75);}
+.panel.hidden > *{pointer-events:none}
+.panel.hidden .panel-header{pointer-events:all}
+
+.panel-header{display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px}
+.panel-title{font-family:'Fredoka One',cursive;font-size:15px;letter-spacing:.06em;text-transform:uppercase;}
+.panel-1 .panel-title{color:var(--c1)}
+.panel-2 .panel-title{color:var(--c2)}
+.panel-3 .panel-title{color:var(--c3)}
+
+.toggle-btn{
+  font-family:'Fredoka One',cursive;font-size:11px;border-radius:20px;border:1.5px solid;
+  padding:3px 10px;cursor:pointer;transition:all .2s;white-space:nowrap;letter-spacing:.03em;
+}
+.panel-1 .toggle-btn{border-color:var(--c1);color:var(--c1);background:rgba(94,196,255,.1)}
+.panel-1 .toggle-btn:hover{background:rgba(94,196,255,.28)}
+.panel-2 .toggle-btn{border-color:var(--c2);color:var(--c2);background:rgba(255,140,105,.1)}
+.panel-2 .toggle-btn:hover{background:rgba(255,140,105,.28)}
+.panel-3 .toggle-btn{border-color:var(--c3);color:var(--c3);background:rgba(168,224,99,.1)}
+.panel-3 .toggle-btn:hover{background:rgba(168,224,99,.28)}
+
+.frac-builder{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%}
+.fb-row{display:flex;align-items:center;justify-content:center;gap:.4rem}
+.fb-input{
+  font-family:'Fredoka One',cursive;font-size:32px;text-align:center;
+  background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);
+  border-radius:10px;color:var(--chalk);width:62px;height:52px;
+  outline:none;transition:border-color .2s,background .2s;-moz-appearance:textfield;
+}
+.fb-input::-webkit-inner-spin-button{-webkit-appearance:none}
+.panel-1 .fb-input:focus{border-color:var(--c1);background:rgba(94,196,255,.1)}
+.panel-2 .fb-input:focus{border-color:var(--c2);background:rgba(255,140,105,.1)}
+.panel-3 .fb-input:focus{border-color:var(--c3);background:rgba(168,224,99,.1)}
+.fb-arrows{display:flex;flex-direction:column;gap:2px}
+.fab{width:24px;height:22px;border-radius:6px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);color:var(--chalk);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .13s;}
+.fab:hover{background:rgba(255,255,255,.18);transform:scale(1.1)}
+.fab:active{transform:scale(.9)}
+.fb-bar{height:3.5px;border-radius:3px;width:80px;margin:2px 0}
+.panel-1 .fb-bar{background:var(--c1)}
+.panel-2 .fb-bar{background:var(--c2)}
+.panel-3 .fb-bar{background:var(--c3)}
+
+.frac-displays{display:flex;align-items:center;justify-content:center;gap:14px;width:100%}
+.frac-horiz{font-family:'Fredoka One',cursive;font-size:20px;padding:3px 12px;border-radius:10px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.12);}
+.frac-vert{display:flex;flex-direction:column;align-items:center;gap:0;font-family:'Fredoka One',cursive;font-size:22px;line-height:1.2;}
+.frac-vert .fv-bar{width:36px;height:2.5px;border-radius:2px;margin:2px 0}
+.panel-1 .fv-bar{background:var(--c1)}
+.panel-2 .fv-bar{background:var(--c2)}
+.panel-3 .fv-bar{background:var(--c3)}
+
+.badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.badge{font-size:12px;font-weight:600;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.14);border-radius:16px;padding:2px 11px;letter-spacing:.02em;}
+.circ-area{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;width:100%}
+.presets-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.psbtn{font-family:'Patrick Hand',cursive;font-size:11px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.14);color:var(--chalk2);border-radius:7px;padding:2px 9px;cursor:pointer;transition:all .13s;}
+.psbtn:hover{background:rgba(255,255,255,.15);color:var(--chalk)}
+
+.nl-section{background:rgba(0,0,0,.2);border-radius:18px;border:2px solid rgba(240,236,224,.12);padding:1rem 1.1rem 1.2rem;margin-bottom:12px;}
+.nl-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px}
+.nl-title{font-family:'Fredoka One',cursive;font-size:14px;color:var(--accent);letter-spacing:.04em}
+.nl-hint{font-size:11px;color:var(--chalk2)}
+.nl-controls{display:flex;gap:6px;align-items:center}
+.nlbtn{font-family:'Fredoka One',cursive;font-size:16px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.18);color:var(--chalk);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .13s;}
+.nlbtn:hover{background:rgba(255,255,255,.18);transform:scale(1.1)}
+.nlbtn:active{transform:scale(.9)}
+.zoom-lbl{font-size:11px;color:var(--chalk2);min-width:60px;text-align:center}
+canvas.nl-cv{display:block;cursor:grab;touch-action:none}
+canvas.nl-cv:active{cursor:grabbing}
+
+.legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.leg-item{
+  display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;
+  border-radius:10px;padding:5px 11px;border:1.5px solid transparent;
+  transition:all .18s;user-select:none;
+}
+.leg-item:hover{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06)}
+.leg-item.active{border-color:rgba(255,255,255,.38);background:rgba(255,255,255,.1)}
+.leg-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;transition:box-shadow .2s}
+
+.banner{border-radius:18px;padding:.9rem 1.2rem;border:2px solid;text-align:center;transition:all .4s;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;}
+.banner-title{font-family:'Fredoka One',cursive;font-size:clamp(15px,3vw,20px)}
+.banner-sub{font-size:12px;color:var(--chalk2);line-height:1.4}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:999}
+@media(max-width:500px){.panels{gap:8px}.frac-displays{gap:8px}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+
+  <div class="header">
+    <h1>Comparador de <em>Fracciones</em></h1>
+    <p>Construye 3 fracciones · usa 👁 para ocultar/mostrar · haz clic en la recta o la leyenda para resaltar</p>
+  </div>
+
+  <div class="panels">
+
+    <!-- A -->
+    <div class="panel panel-1" id="panel0">
+      <div class="panel-header">
+        <div class="panel-title">Fracción A</div>
+        <button class="toggle-btn" id="tog0" onclick="toggleFrac(0)">👁 Ocultar</button>
+      </div>
+      <div class="frac-builder">
+        <div class="fb-row">
+          <input class="fb-input" id="n0" type="number" value="1" min="0" max="99"/>
+          <div class="fb-arrows"><button class="fab" onclick="ch(0,'n',1)">▲</button><button class="fab" onclick="ch(0,'n',-1)">▼</button></div>
+        </div>
+        <div class="fb-bar"></div>
+        <div class="fb-row">
+          <input class="fb-input" id="d0" type="number" value="2" min="1" max="24"/>
+          <div class="fb-arrows"><button class="fab" onclick="ch(0,'d',1)">▲</button><button class="fab" onclick="ch(0,'d',-1)">▼</button></div>
+        </div>
+      </div>
+      <div class="frac-displays">
+        <div class="frac-horiz" id="fh0">1/2</div>
+        <div class="frac-vert"><span id="fvn0">1</span><div class="fv-bar"></div><span id="fvd0">2</span></div>
+      </div>
+      <div class="badges"><span class="badge" id="dec0">0.5</span><span class="badge" id="pct0">50%</span></div>
+      <div class="circ-area" id="circ0"></div>
+      <div class="presets-row">
+        <span style="font-size:11px;color:var(--chalk2)">→</span>
+        <button class="psbtn" onclick="set(0,1,2)">1/2</button>
+        <button class="psbtn" onclick="set(0,2,3)">2/3</button>
+        <button class="psbtn" onclick="set(0,3,4)">3/4</button>
+        <button class="psbtn" onclick="set(0,1,5)">1/5</button>
+      </div>
+    </div>
+
+    <!-- B -->
+    <div class="panel panel-2" id="panel1">
+      <div class="panel-header">
+        <div class="panel-title">Fracción B</div>
+        <button class="toggle-btn" id="tog1" onclick="toggleFrac(1)">👁 Ocultar</button>
+      </div>
+      <div class="frac-builder">
+        <div class="fb-row">
+          <input class="fb-input" id="n1" type="number" value="2" min="0" max="99"/>
+          <div class="fb-arrows"><button class="fab" onclick="ch(1,'n',1)">▲</button><button class="fab" onclick="ch(1,'n',-1)">▼</button></div>
+        </div>
+        <div class="fb-bar"></div>
+        <div class="fb-row">
+          <input class="fb-input" id="d1" type="number" value="4" min="1" max="24"/>
+          <div class="fb-arrows"><button class="fab" onclick="ch(1,'d',1)">▲</button><button class="fab" onclick="ch(1,'d',-1)">▼</button></div>
+        </div>
+      </div>
+      <div class="frac-displays">
+        <div class="frac-horiz" id="fh1">2/4</div>
+        <div class="frac-vert"><span id="fvn1">2</span><div class="fv-bar"></div><span id="fvd1">4</span></div>
+      </div>
+      <div class="badges"><span class="badge" id="dec1">0.5</span><span class="badge" id="pct1">50%</span></div>
+      <div class="circ-area" id="circ1"></div>
+      <div class="presets-row">
+        <span style="font-size:11px;color:var(--chalk2)">→</span>
+        <button class="psbtn" onclick="set(1,2,4)">2/4</button>
+        <button class="psbtn" onclick="set(1,4,6)">4/6</button>
+        <button class="psbtn" onclick="set(1,6,8)">6/8</button>
+        <button class="psbtn" onclick="set(1,3,5)">3/5</button>
+      </div>
+    </div>
+
+    <!-- C -->
+    <div class="panel panel-3" id="panel2">
+      <div class="panel-header">
+        <div class="panel-title">Fracción C</div>
+        <button class="toggle-btn" id="tog2" onclick="toggleFrac(2)">👁 Ocultar</button>
+      </div>
+      <div class="frac-builder">
+        <div class="fb-row">
+          <input class="fb-input" id="n2" type="number" value="3" min="0" max="99"/>
+          <div class="fb-arrows"><button class="fab" onclick="ch(2,'n',1)">▲</button><button class="fab" onclick="ch(2,'n',-1)">▼</button></div>
+        </div>
+        <div class="fb-bar"></div>
+        <div class="fb-row">
+          <input class="fb-input" id="d2" type="number" value="6" min="1" max="24"/>
+          <div class="fb-arrows"><button class="fab" onclick="ch(2,'d',1)">▲</button><button class="fab" onclick="ch(2,'d',-1)">▼</button></div>
+        </div>
+      </div>
+      <div class="frac-displays">
+        <div class="frac-horiz" id="fh2">3/6</div>
+        <div class="frac-vert"><span id="fvn2">3</span><div class="fv-bar"></div><span id="fvd2">6</span></div>
+      </div>
+      <div class="badges"><span class="badge" id="dec2">0.5</span><span class="badge" id="pct2">50%</span></div>
+      <div class="circ-area" id="circ2"></div>
+      <div class="presets-row">
+        <span style="font-size:11px;color:var(--chalk2)">→</span>
+        <button class="psbtn" onclick="set(2,3,6)">3/6</button>
+        <button class="psbtn" onclick="set(2,4,8)">4/8</button>
+        <button class="psbtn" onclick="set(2,5,10)">5/10</button>
+        <button class="psbtn" onclick="set(2,2,5)">2/5</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="nl-section">
+    <div class="nl-header">
+      <div>
+        <div class="nl-title">📏 Recta numérica con saltos</div>
+        <div class="nl-hint">Arrastra · rueda para zoom · clic en un arco o en la leyenda para resaltar</div>
+      </div>
+      <div class="nl-controls">
+        <button class="nlbtn" onclick="nlZoom(-1)">−</button>
+        <span class="zoom-lbl" id="zlbl">0 → 1.5</span>
+        <button class="nlbtn" onclick="nlZoom(1)">+</button>
+      </div>
+    </div>
+    <canvas class="nl-cv" id="nlc" height="230"></canvas>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="banner" id="banner" style="background:rgba(255,209,102,.06);border-color:rgba(255,209,102,.3)">
+    <div class="banner-title" id="bTitle" style="color:var(--accent)">Analizando…</div>
+    <div class="banner-sub" id="bSub"></div>
+  </div>
+
+</div>
+<script>
+const COLORS=['#5EC4FF','#FF8C69','#A8E063'];
+const FILLS=['rgba(94,196,255,.55)','rgba(255,140,105,.55)','rgba(168,224,99,.55)'];
+const NAMES=['A','B','C'];
+const F=[{n:1,d:2},{n:2,d:4},{n:3,d:6}];
+const visible=[true,true,true];
+let highlighted=-1;
+let isPanning=false;
+const NL={lo:0,span:1.5};
+const MINSPAN=0.05,MAXSPAN=12;
+
+// hit zones for arc clicking
+const hitZones=[];
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1}
+function simplify(n,d){const g=gcd(n,d);return[n/g,d/g]}
+function val(f){return f.d?f.n/f.d:0}
+function fmtDec(f){const v=val(f);let s=v.toFixed(8).replace(/0+$/,'').replace(/\.$/,'');return s||'0'}
+function fmtPct(f){const v=val(f)*100;let s=v.toFixed(6).replace(/0+$/,'').replace(/\.$/,'');return(s||'0')+'%'}
+
+// ── TOGGLE VISIBILITY ───────────────────────────────────────
+function toggleFrac(i){
+  visible[i]=!visible[i];
+  document.getElementById('panel'+i).classList.toggle('hidden',!visible[i]);
+  document.getElementById('tog'+i).textContent=visible[i]?'👁 Ocultar':'👁 Mostrar';
+  if(!visible[i]&&highlighted===i)highlighted=-1;
+  drawLine();updateBanner();
+}
+
+// ── HIGHLIGHT ───────────────────────────────────────────────
+function toggleHighlight(i){
+  if(!visible[i])return;
+  highlighted=highlighted===i?-1:i;
+  drawLine();
+}
+
+// ── CONTROLS ────────────────────────────────────────────────
+function ch(i,part,delta){
+  if(part==='d'){F[i].d=Math.max(1,Math.min(24,F[i].d+delta));F[i].n=Math.min(F[i].n,F[i].d*3);}
+  else F[i].n=Math.max(0,Math.min(F[i].d*3,F[i].n+delta));
+  syncIn(i);update();
+}
+function set(i,n,d){F[i].n=n;F[i].d=d;syncIn(i);update()}
+function syncIn(i){document.getElementById('n'+i).value=F[i].n;document.getElementById('d'+i).value=F[i].d;}
+function readIn(i){
+  F[i].n=Math.max(0,parseInt(document.getElementById('n'+i).value)||0);
+  F[i].d=Math.max(1,Math.min(24,parseInt(document.getElementById('d'+i).value)||1));
+  F[i].n=Math.min(F[i].n,F[i].d*3);
+}
+
+// ── CIRCLES ─────────────────────────────────────────────────
+function drawCircles(id,f,color,fill){
+  const cont=document.getElementById(id);cont.innerHTML='';
+  const num=f.n,den=f.d;
+  const cc=Math.min(Math.max(1,Math.ceil(num/den)),6);
+  const maxW=cont.parentElement.clientWidth-24;
+  const R=Math.min(44,Math.max(18,Math.floor((maxW-cc*10)/(cc*2.4))));
+  const sz=R*2+4;let rem=num;
+  for(let c=0;c<cc;c++){
+    const cv=document.createElement('canvas');cv.width=sz;cv.height=sz;
+    const ctx=cv.getContext('2d');const cx=sz/2,cy=sz/2;
+    const filled=Math.min(den,Math.max(0,rem));rem-=filled;
+    for(let i=0;i<den;i++){
+      const a0=-Math.PI/2+(i/den)*Math.PI*2,a1=-Math.PI/2+((i+1)/den)*Math.PI*2;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a0,a1);ctx.closePath();
+      if(i<filled){ctx.fillStyle=fill;ctx.fill();ctx.shadowColor=color;ctx.shadowBlur=7;ctx.fill();ctx.shadowBlur=0;}
+      else{ctx.fillStyle='rgba(240,236,224,.05)';ctx.fill();}
+    }
+    for(let i=0;i<den;i++){
+      const angle=-Math.PI/2+(i/den)*Math.PI*2;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(angle)*R,cy+Math.sin(angle)*R);
+      ctx.strokeStyle='rgba(240,236,224,.3)';ctx.lineWidth=den>12?1:1.4;ctx.stroke();
+    }
+    ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke();
+    if(cc===1&&den<=12&&den>1){
+      ctx.font=`bold ${Math.min(12,R/2.4)}px 'Fredoka One',cursive`;
+      ctx.fillStyle='rgba(240,236,224,.5)';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(`${num}/${den}`,cx,cy);
+    }
+    cont.appendChild(cv);
+  }
+}
+
+// ── NUMBER LINE ─────────────────────────────────────────────
+function nlZoom(dir){
+  const cx=NL.lo+NL.span/2;
+  NL.span=Math.max(MINSPAN,Math.min(MAXSPAN,NL.span*(dir>0?0.5:2)));
+  NL.lo=Math.max(0,cx-NL.span/2);drawLine();
+}
+function pickStep(span,W){
+  const ppu=(W-96)/span;
+  return[0.001,0.005,0.01,0.02,0.05,0.1,0.2,0.25,0.5,1,2,5].find(s=>ppu*s>=55)||5;
+}
+
+function drawLine(){
+  const cv=document.getElementById('nlc');
+  const W=cv.parentElement.clientWidth||700;
+  cv.width=W;cv.height=230;
+  const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,W,230);
+  hitZones.length=0;
+
+  const L=50,R=W-50,lw=R-L,midY=155,hi=NL.lo+NL.span;
+  function toX(v){return L+((v-NL.lo)/NL.span)*lw}
+
+  // Axis
+  ctx.strokeStyle='rgba(240,236,224,.5)';ctx.lineWidth=3;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(L,midY);ctx.lineTo(R,midY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(L-8,midY-5);ctx.lineTo(L,midY);ctx.lineTo(L-8,midY+5);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(R+8,midY-5);ctx.lineTo(R,midY);ctx.lineTo(R+8,midY+5);ctx.stroke();
+
+  const step=pickStep(NL.span,W);
+  let v=parseFloat((Math.ceil((NL.lo-1e-9)/step)*step).toFixed(10));
+  while(v<=hi+1e-9){
+    const vr=parseFloat(v.toFixed(10));const x=toX(vr);
+    if(x>=L-1&&x<=R+1){
+      const isInt=Math.abs(vr-Math.round(vr))<1e-6;
+      ctx.strokeStyle=isInt?'rgba(240,236,224,.7)':'rgba(240,236,224,.3)';ctx.lineWidth=isInt?2:1;
+      const th=isInt?9:5;ctx.beginPath();ctx.moveTo(x,midY-th);ctx.lineTo(x,midY+th);ctx.stroke();
+      const dec=step>=1?0:step>=0.1?1:step>=0.01?2:3;
+      const lbl=parseFloat(vr.toFixed(dec));
+      ctx.font=`${isInt?'700':'400'} ${isInt?13:10}px 'Patrick Hand',sans-serif`;
+      ctx.fillStyle=isInt?'rgba(240,236,224,.9)':'rgba(240,236,224,.5)';ctx.textAlign='center';
+      ctx.fillText(lbl,x,midY+22);
+      const pv=lbl*100,ps=Number.isInteger(pv)?pv+'%':pv.toFixed(1)+'%';
+      ctx.font=`${isInt?'700':'400'} ${isInt?11:9}px 'Patrick Hand',sans-serif`;
+      ctx.fillStyle=isInt?'rgba(255,209,102,.85)':'rgba(255,209,102,.35)';
+      ctx.fillText(ps,x,midY+36);
+    }
+    v=parseFloat((v+step).toFixed(10));
+  }
+
+  // Draw order: highlighted last so it appears on top
+  const hasHL=highlighted>=0&&visible[highlighted];
+  const order=[0,1,2].filter(i=>visible[i]&&i!==highlighted);
+  if(hasHL)order.push(highlighted);
+
+  const arcOffsets=[0,24,48];
+
+  order.forEach(i=>{
+    const f=F[i];
+    const color=COLORS[i];
+    const isHL=(highlighted===i);
+    // when something is highlighted, dim others to 18% alpha
+    const dimA=(highlighted>=0&&!isHL)?0.18:1;
+    const unitStep=lw/NL.span/f.d;
+
+    // Denominator ticks
+    ctx.globalAlpha=dimA*(isHL?0.85:0.5);
+    for(let t=0;t<=Math.ceil(hi*f.d)+1;t++){
+      const tv=t/f.d;if(tv<NL.lo-1e-9||tv>hi+1e-9)continue;
+      const x=toX(tv);if(x<L-1||x>R+1||t%f.d===0)continue;
+      ctx.strokeStyle=color;ctx.lineWidth=isHL?2:1.5;
+      ctx.beginPath();ctx.moveTo(x,midY-(isHL?7:4));ctx.lineTo(x,midY+(isHL?7:4));ctx.stroke();
+      if(unitStep>30){
+        ctx.font=`600 8px 'Patrick Hand',sans-serif`;ctx.fillStyle=color;ctx.textAlign='center';
+        ctx.fillText(`${t}/${f.d}`,x,midY+14);
+      }
+    }
+    ctx.globalAlpha=1;
+
+    const arcY=midY-arcOffsets[i];
+    const jumpSize=1/f.d;
+
+    // Arc jumps
+    for(let j=0;j<f.n;j++){
+      const x0=toX(j*jumpSize),x1=toX((j+1)*jumpSize);
+      if(x1<L-5||x0>R+5)continue;
+      const cx2=(x0+x1)/2,arcR=Math.abs(x1-x0)/2;
+
+      ctx.globalAlpha=dimA;
+
+      // glow for highlighted
+      if(isHL){
+        ctx.beginPath();ctx.arc(cx2,arcY,arcR,Math.PI,0);
+        ctx.strokeStyle=color+'55';ctx.lineWidth=10;ctx.stroke();
+      }
+      ctx.beginPath();ctx.arc(cx2,arcY,arcR,Math.PI,0);
+      ctx.strokeStyle=color;ctx.lineWidth=isHL?4:2.5;ctx.stroke();
+
+      // arrowhead
+      const ax=Math.min(x1,R+2);
+      ctx.beginPath();ctx.moveTo(ax-(isHL?8:5),arcY-(isHL?8:5));ctx.lineTo(ax,arcY);ctx.lineTo(ax-(isHL?8:5),arcY+(isHL?8:5));
+      ctx.strokeStyle=color;ctx.lineWidth=isHL?2.5:2;ctx.stroke();
+
+      // jump label
+      if(x1-x0>16){
+        ctx.font=`bold ${isHL?13:10}px 'Fredoka One',cursive`;
+        ctx.fillStyle=isHL?color:'rgba(240,236,224,.7)';ctx.textAlign='center';
+        ctx.fillText(j+1,cx2,arcY-10);
+      }
+      ctx.globalAlpha=1;
+
+      // store hit zone
+      hitZones.push({i,cx:cx2,cy:arcY,r:arcR});
+    }
+
+    // Dot at fraction position
+    const fx=toX(val(f));
+    if(fx>=L-14&&fx<=R+14){
+      ctx.globalAlpha=dimA;
+      const dotR=isHL?12:8;
+      if(isHL){
+        // outer glow ring
+        ctx.beginPath();ctx.arc(fx,arcY,dotR+5,0,Math.PI*2);
+        ctx.fillStyle=color+'33';ctx.fill();
+      }
+      ctx.beginPath();ctx.arc(fx,arcY,dotR,0,Math.PI*2);
+      ctx.fillStyle=color;ctx.fill();
+      ctx.strokeStyle='rgba(240,236,224,.95)';ctx.lineWidth=isHL?3:2;ctx.stroke();
+      // dashed drop line
+      ctx.strokeStyle=color+(dimA<1?'33':'66');ctx.lineWidth=1;ctx.setLineDash([4,3]);
+      ctx.beginPath();ctx.moveTo(fx,arcY+dotR);ctx.lineTo(fx,midY-3);ctx.stroke();
+      ctx.setLineDash([]);
+      // fraction label above dot
+      ctx.font=`bold ${isHL?15:12}px 'Fredoka One',cursive`;
+      ctx.fillStyle=color;ctx.textAlign='center';
+      ctx.fillText(`${f.n}/${f.d}`,fx,arcY-(dotR+6));
+      ctx.globalAlpha=1;
+    }
+  });
+
+  document.getElementById('zlbl').textContent=`${parseFloat(NL.lo.toFixed(3))} → ${parseFloat((NL.lo+NL.span).toFixed(3))}`;
+  renderLegend();
+}
+
+// ── LEGEND ──────────────────────────────────────────────────
+function renderLegend(){
+  const leg=document.getElementById('legend');
+  leg.innerHTML=F.map((f,i)=>{
+    if(!visible[i])return'';
+    const isHL=highlighted===i;
+    const glow=isHL?`box-shadow:0 0 8px ${COLORS[i]},0 0 16px ${COLORS[i]}44`:'';
+    return `<div class="leg-item${isHL?' active':''}" onclick="toggleHighlight(${i})" title="Clic para resaltar">
+      <div class="leg-dot" style="background:${COLORS[i]};${glow}"></div>
+      <span style="color:${COLORS[i]};font-family:'Fredoka One',cursive">Fracción ${NAMES[i]}</span>
+      <span style="color:var(--chalk2)">= ${f.n}/${f.d} · cada salto = 1/${f.d}</span>
+      ${isHL?`<span style="color:${COLORS[i]};font-size:10px;font-family:'Fredoka One',cursive">★ enfocada</span>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ── CANVAS CLICK ────────────────────────────────────────────
+function handleCanvasClick(ex,ey){
+  if(isPanning)return;
+  const cv=document.getElementById('nlc');
+  const L=50,R=cv.width-50,lw=R-L,midY=155;
+  const arcOffsets=[0,24,48];
+
+  // Check arcs
+  for(const z of hitZones){
+    const dx=ex-z.cx,dy=ey-z.cy,dist=Math.sqrt(dx*dx+dy*dy);
+    if(Math.abs(dist-z.r)<20&&ey<=z.cy+8&&visible[z.i]){
+      highlighted=highlighted===z.i?-1:z.i;drawLine();return;
+    }
+  }
+  // Check dots
+  for(let i=0;i<3;i++){
+    if(!visible[i])continue;
+    const arcY=midY-arcOffsets[i];
+    const fx=L+((val(F[i])-NL.lo)/NL.span)*lw;
+    const dx=ex-fx,dy=ey-arcY;
+    if(Math.sqrt(dx*dx+dy*dy)<16){highlighted=highlighted===i?-1:i;drawLine();return;}
+  }
+  // Click on empty area → deselect
+  highlighted=-1;drawLine();
+}
+
+// ── DRAG & ZOOM ─────────────────────────────────────────────
+(function(){
+  const cv=document.getElementById('nlc');
+  let drag=false,sx=0,slo=0,ltd=0,moved=false;
+  cv.addEventListener('mousedown',e=>{drag=true;sx=e.clientX;slo=NL.lo;moved=false;cv.style.cursor='grabbing'});
+  window.addEventListener('mousemove',e=>{
+    if(!drag)return;
+    if(Math.abs(e.clientX-sx)>5)moved=true;
+    if(!moved)return;
+    isPanning=true;
+    NL.lo=Math.max(0,slo-(e.clientX-sx)*NL.span/(cv.clientWidth-80));drawLine();
+  });
+  window.addEventListener('mouseup',e=>{
+    if(!moved){
+      const rect=cv.getBoundingClientRect();
+      handleCanvasClick(e.clientX-rect.left,e.clientY-rect.top);
+    }
+    drag=false;cv.style.cursor='grab';
+    setTimeout(()=>{isPanning=false;moved=false;},60);
+  });
+  cv.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const rect=cv.getBoundingClientRect();
+    const mx=(e.clientX-rect.left-50)/Math.max(1,rect.width-100);
+    const cx=NL.lo+mx*NL.span;
+    NL.span=Math.max(MINSPAN,Math.min(MAXSPAN,NL.span*(e.deltaY>0?1.35:0.74)));
+    NL.lo=Math.max(0,cx-mx*NL.span);drawLine();
+  },{passive:false});
+  cv.addEventListener('touchstart',e=>{
+    if(e.touches.length===1){drag=true;sx=e.touches[0].clientX;slo=NL.lo;moved=false;}
+    if(e.touches.length===2)ltd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  },{passive:true});
+  cv.addEventListener('touchmove',e=>{
+    if(e.touches.length===1&&drag){
+      if(Math.abs(e.touches[0].clientX-sx)>6)moved=true;
+      isPanning=true;
+      NL.lo=Math.max(0,slo-(e.touches[0].clientX-sx)*NL.span/(cv.clientWidth-80));drawLine();
+    }
+    if(e.touches.length===2){
+      const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+      const cx=NL.lo+NL.span/2;
+      NL.span=Math.max(MINSPAN,Math.min(MAXSPAN,NL.span*(ltd/d)));
+      NL.lo=Math.max(0,cx-NL.span/2);ltd=d;drawLine();
+    }
+  },{passive:true});
+  cv.addEventListener('touchend',()=>{drag=false;setTimeout(()=>{isPanning=false;},80);});
+})();
+
+// ── CONFETTI ─────────────────────────────────────────────────
+const confCv=document.getElementById('confetti');
+let confP=[],confR=false;
+function launchConfetti(){
+  confCv.width=window.innerWidth;confCv.height=window.innerHeight;
+  confP=Array.from({length:80},()=>({x:Math.random()*window.innerWidth,y:-10-Math.random()*40,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,r:5+Math.random()*7,color:['#5EC4FF','#FFD166','#A8E063','#FF8C69','#f0ece0','#c084fc'][Math.floor(Math.random()*6)],rot:Math.random()*Math.PI*2,vrot:(Math.random()-.5)*.18,shape:Math.random()>.5?'rect':'circle',life:1}));
+  if(!confR){confR=true;animC();}
+}
+function animC(){
+  const ctx=confCv.getContext('2d');ctx.clearRect(0,0,confCv.width,confCv.height);
+  confP=confP.filter(p=>p.life>.02);
+  confP.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.rot+=p.vrot;if(p.y>confCv.height*.7)p.life-=.04;ctx.save();ctx.globalAlpha=p.life;ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.color;if(p.shape==='rect'){ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);}else{ctx.beginPath();ctx.arc(0,0,p.r/2,0,Math.PI*2);ctx.fill();}ctx.restore();});
+  if(confP.length>0)requestAnimationFrame(animC);else{confR=false;ctx.clearRect(0,0,confCv.width,confCv.height);}
+}
+
+// ── BANNER ───────────────────────────────────────────────────
+let prevEq=null;
+function updateBanner(){
+  const visIdx=F.map((_,i)=>i).filter(i=>visible[i]);
+  const ban=document.getElementById('banner'),bT=document.getElementById('bTitle'),bS=document.getElementById('bSub');
+  if(visIdx.length<2){
+    ban.style.background='rgba(255,209,102,.06)';ban.style.borderColor='rgba(255,209,102,.3)';
+    bT.style.color='var(--accent)';bT.textContent='Muestra al menos 2 fracciones para comparar';bS.textContent='';prevEq=null;return;
+  }
+  const vals=visIdx.map(i=>val(F[i]));
+  const allEq=vals.every(x=>Math.abs(x-vals[0])<1e-9);
+  const pairs=[];
+  for(let a=0;a<visIdx.length;a++)for(let b=a+1;b<visIdx.length;b++){if(Math.abs(val(F[visIdx[a]])-val(F[visIdx[b]]))<1e-9)pairs.push(`${NAMES[visIdx[a]]}&${NAMES[visIdx[b]]}`);}
+  const decStrs=visIdx.map(i=>`${F[i].n}/${F[i].d} = ${fmtDec(F[i])} (${fmtPct(F[i])})`);
+  if(allEq){
+    ban.style.background='rgba(74,222,128,.08)';ban.style.borderColor='rgba(74,222,128,.4)';
+    bT.style.color='#4ade80';bT.textContent=`🎉 ¡${visIdx.length===3?'Las tres fracciones son':'Son'} equivalentes!`;
+    const[sn,sd]=simplify(F[visIdx[0]].n,F[visIdx[0]].d);
+    bS.textContent=decStrs.join('  ·  ')+`  →  Simplificada: ${sn}/${sd}`;
+    if(prevEq!==true)launchConfetti();prevEq=true;
+  } else if(pairs.length){
+    ban.style.background='rgba(255,209,102,.07)';ban.style.borderColor='rgba(255,209,102,.35)';
+    bT.style.color='var(--accent)';bT.textContent=`✨ Par equivalente: ${pairs.join(', ')}`;
+    bS.textContent=decStrs.join('  ·  ');prevEq='partial';
+  } else {
+    ban.style.background='rgba(248,113,113,.07)';ban.style.borderColor='rgba(248,113,113,.3)';
+    bT.style.color='#f87171';bT.textContent='✗ Ninguna es equivalente a las otras';
+    bS.textContent=decStrs.join('  ·  ');prevEq=false;
+  }
+}
+
+// ── MAIN UPDATE ──────────────────────────────────────────────
+function update(){
+  for(let i=0;i<3;i++)readIn(i);
+  for(let i=0;i<3;i++){
+    const f=F[i];
+    document.getElementById('fh'+i).textContent=`${f.n}/${f.d}`;
+    document.getElementById('fvn'+i).textContent=f.n;
+    document.getElementById('fvd'+i).textContent=f.d;
+    document.getElementById('dec'+i).textContent=fmtDec(f);
+    document.getElementById('pct'+i).textContent=fmtPct(f);
+    drawCircles('circ'+i,f,COLORS[i],FILLS[i]);
+  }
+  const maxVal=Math.max(...F.map(f=>val(f)));
+  if(maxVal>NL.lo+NL.span*0.85)NL.span=Math.min(MAXSPAN,(maxVal+0.2)*1.1);
+  drawLine();updateBanner();
+}
+
+for(let i=0;i<3;i++){
+  ['n','d'].forEach(p=>{
+    const el=document.getElementById(p+i);
+    el.addEventListener('input',()=>update());
+    el.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();ch(i,p==='n'?'n':'d',1)}if(e.key==='ArrowDown'){e.preventDefault();ch(i,p==='n'?'n':'d',-1)}});
+  });
+}
+window.addEventListener('resize',()=>update());
+for(let i=0;i<3;i++)syncIn(i);
+update();
+</script>
+</body>
+</html>
